@@ -1,132 +1,201 @@
-function game () {
-    //1. Create the board and gather players
-    const gameBoard = createBoard();
-    const players = player();
-
-    // 2. Print the initial empty board
-//    gameBoard.printBoard();
-
-    // 3. Create function to check for a winner
-    let winner = 'No one';
-    const checkWinner = () => {
-    const markers = gameBoard.boardWithOccupants();
-    const lines = [
-        markers[0],
-        markers[1],
-        markers[2],
-        [markers[0][0], markers[1][0], markers[2][0]],
-        [markers[0][1], markers[1][1], markers[2][1]],
-        [markers[0][2], markers[1][2], markers[2][2]],
-        [markers[0][0], markers[1][1], markers[2][2]],
-        [markers[0][2], markers[1][1], markers[2][0]]
-        ];
-    
-        for (const line of lines) {
-        if (line.every((cell) => cell === 'X')) winner = 'X';
-        if (line.every((cell) => cell === 'O')) winner = 'O';
-        }
+const GameBoard = (function () {
+  const buildGrid = () => {
+    const grid = [];
+    for (let i = 0; i < 3; i++) {
+      grid[i] = [];
+      for (let j = 0; j < 3; j++) {
+        grid[i].push(space());
+      }
     }
+    return grid;
+  };
 
-    // 4. Select a player and mark a space on the board while there is no winner
-    let currentPlayer = players[0];
-    let round = 1;
+  function space() {
+    let occupiedBy = '';
+
+    const markSpace = (player) => {
+      occupiedBy = player.getSymbol();
+    };
+
+    const getSpaceOccupant = () => occupiedBy;
     
-    do {
-        const randRow=Math.floor(Math.random()*3);
-        const randCol=Math.floor(Math.random()*3);
-        if(gameBoard.placeMark(randRow, randCol, currentPlayer)){
-            round++;
-            currentPlayer = currentPlayer === players[0]? players[1]: players[0];
-        }
+    return {markSpace, getSpaceOccupant};
+  }
+  
+  let board = buildGrid();
 
-    // 5. Print the updated board
-//        gameBoard.printBoard();
-
-    // 6. Check if there is a winner
-        checkWinner();
-    } while (winner==='No one' && round <=9);
-
-    gameBoard.printBoard();
-    console.log(`${winner} wins`)
-}
-
-function player () {
-    const players = [
-    {name: 'player 1',
-    symbol: 'X',
-    },
-    {
-    name: 'player2',
-    symbol: 'O',
-    }]
-
-
-    return players;
-};
-
-function createBoard()  {
-    let board = [];
-    
-    for(let i = 0; i<3; i++){
-        board[i]=[];
-        for(let j = 0; j<3; j++){
-            board[i].push(space());
-        }
-    }
-
-    const placeMark = (row, col, currentPlayer) => {
+  const placeMark = (row, col, currentPlayer) => {
     const selectedSpace = board[row][col];
     if (selectedSpace.getSpaceOccupant() === '') {
       selectedSpace.markSpace(currentPlayer);
-      return true; // Move succeeded
-    } else {
-      return false; // Move failed
+      return true;
     }
+    return false;
   };
 
-    const boardWithOccupants = () => board.map((row) =>
-      row.map((space) => space.getSpaceOccupant()));
+  const boardWithOccupants = () =>
+    board.map((row) => row.map((cell) => cell.getSpaceOccupant()));
 
-    const printBoard = () => console.log(boardWithOccupants());    
-    return{
-        board, 
-        printBoard,
-        boardWithOccupants,
-        placeMark
-    }
-};
+  const resetBoard = () => {
+    board = buildGrid();
+  };
 
-function space() {
-    let occupiedBy = '';
-    const markSpace = (player) => {
-        occupiedBy = player.symbol;
-    }
+  return {
+    placeMark,
+    boardWithOccupants,
+    resetBoard,
+  };
+})();
 
-    const getSpaceOccupant = () => occupiedBy;
+function createPlayer(defaultName, symbol) {
+  let name = defaultName;
 
-return {
-        markSpace, 
-        getSpaceOccupant
-    };
+  const getName = () => name;
+  const getSymbol = () => symbol;
+  const setName = (newName) => {
+    name = newName?.trim() || defaultName;
+  };
+
+  return {
+    getName,
+    getSymbol,
+    setName,
+  };
 }
 
+const Game = (function () {
+  const board = GameBoard;
+  const players = [
+    createPlayer('Player 1', 'X'),
+    createPlayer('Player 2', 'O'),
+  ];
+  let winner = null;
+  let currentPlayer = players[0];
+  let movesPlayed = 0;
 
-game();
-game();
+  const checkWinner = () => {
+    const markers = board.boardWithOccupants();
+    const lines = [
+      markers[0],
+      markers[1],
+      markers[2],
+      [markers[0][0], markers[1][0], markers[2][0]],
+      [markers[0][1], markers[1][1], markers[2][1]],
+      [markers[0][2], markers[1][2], markers[2][2]],
+      [markers[0][0], markers[1][1], markers[2][2]],
+      [markers[0][2], markers[1][1], markers[2][0]],
+    ];
 
-/* 
-Steps to creating the game:
+    for (const line of lines) {
+      if (line.every((cell) => cell === players[0].getSymbol())) return players[0].getName();
+      if (line.every((cell) => cell === players[1].getSymbol())) return players[1].getName();
+    }
+    return null;
+  };
 
-1. construct a board (board object)
-    - use a dual loop to create the grid
-2. find 2 players and identify them by name and symbol (player)
-3. allocate a first player (game)
-4. allow the player to place their symbol on an empty space and store it on the board (board)
-5. check if there is a winner (board?)
-6. switch player (player)
-7. repeat 4 and 5 until there is a winner
-8. offer to play again - clear the board if yes
-9. reset the game
+    const playRound = (selectedRow, selectedColumn) => {
+          if (winner) {
+            return;
+          }
+          if (board.placeMark(selectedRow, selectedColumn, currentPlayer)) {
+            movesPlayed++;
+            const winningPlayer = checkWinner();
+            winner = winningPlayer? `${winningPlayer} wins`: null;
 
+          if (!winner && movesPlayed < 9) {
+            currentPlayer = currentPlayer === players[0] ? players[1] : players[0];
+        }
+          if (!winner && movesPlayed === 9) {
+            winner = "It's a tie!";
+          }
+      }
+    }
 
-*/
+    const resetGame = () => {
+      board.resetBoard();
+      currentPlayer = players[0];
+      winner = null;
+      movesPlayed = 0;
+    }
+
+    const setPlayerNames = (name1, name2) => {
+          players[0].setName(name1);
+          players[1].setName(name2);
+          resetGame();
+    }
+ 
+  return {
+    boardWithOccupants: board.boardWithOccupants,
+    getCurrentPlayer: () => currentPlayer, 
+    getWinner: () => winner,
+    playRound,
+    resetGame,
+    setPlayerNames
+  }
+})();
+
+const ScreenDisplay = (function () {
+  const game = Game;
+  const playerTurnDiv = document.querySelector(".turn");
+  const boardDiv = document.querySelector(".board");
+  const resultDiv = document.querySelector('.result');
+  const resetButton = document.querySelector('.reset');
+  const changePlayers = document.querySelector('.change-players');
+
+  const playerModal = document.getElementById('players-dialog');
+  const player1Input = document.getElementById('name1');
+  const player2Input = document.getElementById('name2');
+  const submitButton = document.getElementById('submitBtn');
+
+  const updateScreen = () => {
+    boardDiv.textContent='';
+    const board = game.boardWithOccupants(); //current board
+    const currentPlayer = game.getCurrentPlayer();   
+    const winner = game.getWinner();
+    
+    //Render current player
+    playerTurnDiv.textContent = `It is ${currentPlayer.getName()}'s turn`;
+
+      // Render board squares
+    board.forEach((row, rowIndex) => {
+      row.forEach((cell, colIndex) => { 
+        const spaceDiv = document.createElement('div');
+        spaceDiv.className='space';
+        spaceDiv.dataset.row = rowIndex;
+        spaceDiv.dataset.column = colIndex;
+        spaceDiv.textContent = cell;
+        boardDiv.appendChild(spaceDiv)
+      });
+    });
+    resultDiv.textContent = winner ? winner : '';
+  }
+
+  const handlePlayerSubmit = (event) => {
+    if (event) event.preventDefault();
+    game.setPlayerNames(player1Input.value, player2Input.value);
+    playerModal.style.display = 'none';
+    updateScreen();
+  };
+
+  playerModal.style.display = 'block';
+  updateScreen();
+
+  submitButton.addEventListener('click', handlePlayerSubmit);
+  
+  boardDiv.addEventListener('click', (event) => {
+          if (!event.target.classList.contains('space')) return;
+          const rowIndex = parseInt(event.target.dataset.row);
+          const colIndex = parseInt(event.target.dataset.column);
+          game.playRound(rowIndex, colIndex);
+          updateScreen();
+        });
+
+  resetButton.addEventListener('click', () => {
+    game.resetGame();
+    updateScreen();
+  })
+
+  changePlayers.addEventListener('click', () => {
+    playerModal.style.display = 'block';
+  });
+})();

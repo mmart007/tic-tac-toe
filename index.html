@@ -8,6 +8,26 @@
     <script src="script.js" defer></script>
 </head>
 <body>
-    
+    <div class="turn"></div>
+    <div class="board"></div>
+    <div class="result"></div>
+    <button class="reset">Start new game</button>
+    <button class="change-players">Change player names</button>
+
+    <dialog id="players-dialog">
+        <form method="dialog" id="players-form">
+            <h2>Enter the player names</h2>
+            
+            <label for="name1">Player 1 name:</label>
+            <input type="text" id="name1" name="name1">
+
+            <label for="name2">Player 2 name:</label>
+            <input type="text" id="name2" name="name2">
+
+            <div>
+            <button type="submit" value="submit" id="submitBtn">Submit</button>
+            </div>
+        </form>
+    </dialog>
 </body>
 </html>
